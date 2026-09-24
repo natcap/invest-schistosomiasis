@@ -85,46 +85,46 @@ SPEC_FUNC_DEFINITIONS = {
         "yz": {"type": "number", "about": 
                "Second y coordinate of a line defined by two points: (xa, ya), (xz, yz)."},
     },
-    'trapezoid': {
-        "xa": {"type": "number", "about": 
-               "First x coordinate of trapezoids first line defined by two points: (xa, ya), (xb, yb). "
-               f"{TRAPEZOID_DEFINITION}" },
-        "ya": { "type": "number", "about": 
-               "First y coordinate of trapezoids first line defined by two points: (xa, ya), (xb, yb). "
-               f"{TRAPEZOID_DEFINITION}" },
-        "xb": {"type": "number", "about": 
-               "Second x coordinate of trapezoids first line defined by two points: (xa, ya), (xb, yb). "
-               f"{TRAPEZOID_DEFINITION}" },
-        "yb": {"type": "number", "about":
-               "Second y coordinate of trapezoids first line defined by two points: (xa, ya), (xb, yb). "
-               f"{TRAPEZOID_DEFINITION}" },
-        "xc": {"type": "number", "about":
-               "First x coordinate of trapezoids second line defined by two points: (xc, yc), (xz, yz). "
-               f"{TRAPEZOID_DEFINITION}" },
-        "yc": {"type": "number", "about":
-               "First y coordinate of trapezoids second line defined by two points: (xc, yc), (xz, yz). "
-               f"{TRAPEZOID_DEFINITION}" },
-        "xz": {"type": "number", "about":
-               "Second x coordinate of trapezoids second line defined by two points: (xc, yc), (xz, yz). "
-               f"{TRAPEZOID_DEFINITION}" },
-        "yz": {"type": "number", "about":
-               "Second y coordinate of trapezoids second line defined by two points: (xc, yc), (xz, yz). "
-               f"{TRAPEZOID_DEFINITION}" },
-    },
-    'gaussian': {
-        "mean": {"type": "number", "about": "Distribution mean."},
-        "std": {"type": "number", "about": "Standard deviation."},
-        "lb": {"type": "number", "about": "Lower boundary."},
-        "ub": {"type": "number", "about": "Upper boundary."},
-    },
-    'scurve': {
-        "yin": {"type": "number", "about": "Initial y-intercept value."},
-        "yfin": { "type": "number", "about": "Value of y at tail."},
-        "xmed": {"type": "number", "about": 
-                 "X value where curve transitions."},
-        "inv_slope": { "type": "number", "about":
-                "Defines the sharpness of the curve."},
-    },
+#    'trapezoid': {
+#        "xa": {"type": "number", "about": 
+#               "First x coordinate of trapezoids first line defined by two points: (xa, ya), (xb, yb). "
+#               f"{TRAPEZOID_DEFINITION}" },
+#        "ya": { "type": "number", "about": 
+#               "First y coordinate of trapezoids first line defined by two points: (xa, ya), (xb, yb). "
+#               f"{TRAPEZOID_DEFINITION}" },
+#        "xb": {"type": "number", "about": 
+#               "Second x coordinate of trapezoids first line defined by two points: (xa, ya), (xb, yb). "
+#               f"{TRAPEZOID_DEFINITION}" },
+#        "yb": {"type": "number", "about":
+#               "Second y coordinate of trapezoids first line defined by two points: (xa, ya), (xb, yb). "
+#               f"{TRAPEZOID_DEFINITION}" },
+#        "xc": {"type": "number", "about":
+#               "First x coordinate of trapezoids second line defined by two points: (xc, yc), (xz, yz). "
+#               f"{TRAPEZOID_DEFINITION}" },
+#        "yc": {"type": "number", "about":
+#               "First y coordinate of trapezoids second line defined by two points: (xc, yc), (xz, yz). "
+#               f"{TRAPEZOID_DEFINITION}" },
+#        "xz": {"type": "number", "about":
+#               "Second x coordinate of trapezoids second line defined by two points: (xc, yc), (xz, yz). "
+#               f"{TRAPEZOID_DEFINITION}" },
+#        "yz": {"type": "number", "about":
+#               "Second y coordinate of trapezoids second line defined by two points: (xc, yc), (xz, yz). "
+#               f"{TRAPEZOID_DEFINITION}" },
+#    },
+#    'gaussian': {
+#        "mean": {"type": "number", "about": "Distribution mean."},
+#        "std": {"type": "number", "about": "Standard deviation."},
+#        "lb": {"type": "number", "about": "Lower boundary."},
+#        "ub": {"type": "number", "about": "Upper boundary."},
+#    },
+#    'scurve': {
+#        "yin": {"type": "number", "about": "Initial y-intercept value."},
+#        "yfin": { "type": "number", "about": "Value of y at tail."},
+#        "xmed": {"type": "number", "about": 
+#                 "X value where curve transitions."},
+#        "inv_slope": { "type": "number", "about":
+#                "Defines the sharpness of the curve."},
+#    },
     'exponential': {
         "yin": {"type": "number", "about": "Initial y-intercept value."},
         "xmed": { "type": "number", "about":
@@ -142,17 +142,17 @@ FUNC_KEYS = list(SPEC_FUNC_DEFINITIONS.keys())
 # each suitability input type. Keys should match repsective MODEL_SPEC 
 # suitability type input ids.
 FUNC_PARAMS = {
-#    'rural_population': [
-#        spec.NumberInput(
-#            id=f'rural_population_{func_name}_param_{param_name}',
-#            name=f'{param_name}',
-#            about=param_desc['about'],
-#            required=f"default_population_suit == False and rural_population_func_type == '{func_name}'",
-#            allowed=f"default_population_suit == False and rural_population_func_type == '{func_name}'",
-#            units=None
-#        )
-#        for func_name in FUNC_KEYS for param_name, param_desc in SPEC_FUNC_DEFINITIONS[func_name].items()
-#    ],
+    'rural_population': [
+        spec.NumberInput(
+            id=f'rural_population_{func_name}_param_{param_name}',
+            name=f'{param_name}',
+            about=param_desc['about'],
+            required=f"default_population_suit == False and rural_population_func_type == '{func_name}'",
+            allowed=f"default_population_suit == False and rural_population_func_type == '{func_name}'",
+            units=None
+        )
+        for func_name in FUNC_KEYS for param_name, param_desc in SPEC_FUNC_DEFINITIONS[func_name].items()
+    ],
 #    'urbanization_population': [
 #        spec.NumberInput(
 #            id=f'urbanization_population_{func_name}_param_{param_name}',
@@ -256,11 +256,13 @@ MODEL_SPEC = spec.ModelSpec(
         ['aoi_path'],
         ['decay_distance'],
         ["water_presence_path"],
-        ["population_count_path", #"default_population_suit",
+        ["population_count_path", "default_population_suit",
          "rural_population_max", "urbanization_population_max",
-         #"rural_population_func_type",
+         "rural_population_func_type",
+         # EMILY: the line below is how it was set up in the custom invest fork
          #{"Rural parameters": [key.id for key in FUNC_PARAMS['rural_population']]},
-         #*[key.id for key in FUNC_PARAMS['rural_population']],
+         # EMILY: the line below is dumping a list of spec.NumberInputs for the function parameters
+         *[key.id for key in FUNC_PARAMS['rural_population']],
          #"urbanization_population_func_type",
          #{"Urbanization parameters": [key.id for key in FUNC_PARAMS['urbanization_population']]}],
          #*[key.id for key in FUNC_PARAMS['urbanization_population']]],
@@ -318,13 +320,13 @@ MODEL_SPEC = spec.ModelSpec(
             projected=True,
             projection_units=u.meter,
         ),
-        #spec.BooleanInput(
-        #    id="default_population_suit",
-        #    name="Use default poppulation suitability.",
-        #    about=("Linear increase in risk to rural max and an s-curve"
-        #           "decrease in risk from rural max to urbanization max."),
-        #    required=False,
-        #),
+        spec.BooleanInput(
+            id="default_population_suit",
+            name="Use default poppulation suitability.",
+            about=("Linear increase in risk to rural max and an s-curve"
+                   "decrease in risk from rural max to urbanization max."),
+            required=False,
+        ),
         spec.NumberInput(
             id="rural_population_max",
             name="Rural population density max",
@@ -345,20 +347,22 @@ MODEL_SPEC = spec.ModelSpec(
             allowed=True,
             units=u.people / u.kilometer**2,
         ),
-        #*FUNC_PARAMS['rural_population'],
-        #spec.OptionStringInput(
-#            id="rural_population_func_type",
-#            name="Rural Suitability function type",
-#            about="The function type to apply to the suitability factor.",
-#            required="default_population_suit == False",
-#            allowed="default_population_suit == False",
-#            options=[
-#                spec.Option(key="linear", display_name="Linear"),
-#                spec.Option(key="exponential", display_name="exponential"),
+        # EMILY: the line below is the matching equivalent from input_field_order
+        *FUNC_PARAMS['rural_population'],
+        # EMILY: the line below is the dropdown to select function type
+        spec.OptionStringInput(
+            id="rural_population_func_type",
+            name="Rural Suitability function type",
+            about="The function type to apply to the suitability factor.",
+            #required="default_population_suit == False",
+            #allowed="default_population_suit == False",
+            options=[
+                spec.Option(key="linear", display_name="Linear"),
+                spec.Option(key="exponential", display_name="exponential"),
 #                spec.Option(key="scurve", display_name="scurve"),
 #                spec.Option(key="trapezoid", display_name="trapezoid"),
 #                spec.Option(key="gaussian", display_name="gaussian"),
-#            ]),
+            ]),
 #        *FUNC_PARAMS['urbanization_population'],
 #        spec.OptionStringInput(
 #            id="urbanization_population_func_type",
