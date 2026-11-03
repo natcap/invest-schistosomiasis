@@ -256,30 +256,39 @@ MODEL_SPEC = spec.ModelSpec(
         ['aoi_path'],
         ['decay_distance'],
         ["water_presence_path"],
-        ["population_count_path", #"default_population_suit",
-         "rural_population_max", "urbanization_population_max",
-         #"rural_population_func_type",
-         #{"Rural parameters": [key.id for key in FUNC_PARAMS['rural_population']]},
-         #*[key.id for key in FUNC_PARAMS['rural_population']],
-         #"urbanization_population_func_type",
-         #{"Urbanization parameters": [key.id for key in FUNC_PARAMS['urbanization_population']]}],
-         #*[key.id for key in FUNC_PARAMS['urbanization_population']]],
-        ],
+        spec.InputGroup(
+            label='Population', 
+            input_ids=["population_count_path", #"default_population_suit",
+             "rural_population_max", "urbanization_population_max",
+             #"rural_population_func_type",
+             #{"Rural parameters": [key.id for key in FUNC_PARAMS['rural_population']]},
+             #*[key.id for key in FUNC_PARAMS['rural_population']],
+             #"urbanization_population_func_type",
+             #{"Urbanization parameters": [key.id for key in FUNC_PARAMS['urbanization_population']]}],
+             #*[key.id for key in FUNC_PARAMS['urbanization_population']]],
+            ]),
         ["calc_water_depth", "water_depth_weight"],
-        ["calc_temperature", "water_temp_dry_path", "water_temp_wet_path",
-        "snail_water_temp_dry_weight", "snail_water_temp_wet_weight", "snail_water_temp_func_type", 
-         #{"Snail temperature parameters": [key.id for key in FUNC_PARAMS['snail_water_temp']]},
-         #*[key.id for key in FUNC_PARAMS['snail_water_temp']],
-        "parasite_water_temp_dry_weight", "parasite_water_temp_wet_weight", "parasite_water_temp_func_type", 
-         #{"Parasite temperature parameters": [key.id for key in FUNC_PARAMS['parasite_water_temp']]}],
-         #*[key.id for key in FUNC_PARAMS['parasite_water_temp']]],
-        ],
-        ["calc_ndvi", "ndvi_func_type",
-         "ndvi_dry_path", "ndvi_dry_weight",
-         "ndvi_wet_path", "ndvi_wet_weight",
-         #{"NDVI parameters": [key.id for key in FUNC_PARAMS['ndvi']]}],
-         #*[key.id for key in FUNC_PARAMS['ndvi']]],
-        ],
+        spec.InputGroup(
+            label='Water temperature',
+            input_ids=[
+                "calc_temperature", "water_temp_dry_path", "water_temp_wet_path",
+                "snail_water_temp_dry_weight", "snail_water_temp_wet_weight",
+                "snail_water_temp_func_type", 
+            #{"Snail temperature parameters": [key.id for key in FUNC_PARAMS['snail_water_temp']]},
+            #*[key.id for key in FUNC_PARAMS['snail_water_temp']],
+                "parasite_water_temp_dry_weight", "parasite_water_temp_wet_weight",
+                "parasite_water_temp_func_type", 
+             #{"Parasite temperature parameters": [key.id for key in FUNC_PARAMS['parasite_water_temp']]}],
+             #*[key.id for key in FUNC_PARAMS['parasite_water_temp']]],
+            ]),
+        spec.InputGroup(
+            label='NDVI',
+            input_ids=[
+                "calc_ndvi", "ndvi_func_type", "ndvi_dry_path", 
+                "ndvi_dry_weight", "ndvi_wet_path", "ndvi_wet_weight",
+             #{"NDVI parameters": [key.id for key in FUNC_PARAMS['ndvi']]}],
+             #*[key.id for key in FUNC_PARAMS['ndvi']]],
+            ]),
         ["calc_water_velocity", "water_velocity_func_type",
          "dem_path", "water_velocity_weight",
          #{"Water velocity parameters": [key.id for key in FUNC_PARAMS['water_velocity']]}],
@@ -753,13 +762,6 @@ MODEL_SPEC = spec.ModelSpec(
         spec.SingleBandRasterOutput(
             id='normalized_convolved_risk',
             path='normalized_convolved_risk.tif',
-            about="",
-            data_type=float,
-            units=None
-            ),
-        spec.SingleBandRasterOutput(
-            id='population_suit_sqkm',
-            path='population_suit_sqkm.tif',
             about="",
             data_type=float,
             units=None
@@ -1345,40 +1347,18 @@ def execute(args):
     outputs_to_tile = []
 
     ### Population suitability risk
-    # Population count to density in square km
-    population_suit_sqkm_task = graph.add_task(
-        func=_population_count_to_square_km,
-        kwargs={
-            'population_count_path': file_registry['aligned_pop_count'],
-            'target_raster_path': file_registry['population_suit_sqkm'],
-        },
-        target_path_list=[file_registry['population_suit_sqkm']],
-        dependent_task_list=[population_align_task],
-        task_name=f'Population count to density in sqkm.')
-    outputs_to_tile.append(
-            (file_registry['population_suit_sqkm'], pop_color_path))
-    # If we're tiling a layer then we likely want to view it in the Jupyter
-    # Notebook app, so add needed info to the config
-    base_name = os.path.splitext(os.path.basename(
-                    file_registry['population_suit_sqkm']))[0]
-    nb_json_config['layers'][base_name] = {
-            'tile_dir': base_name,
-            'color_profile_hex': _convert_rgb_profile_to_hex(POP_COLOR_RAMP),
-            'display_name': 'Population density',
-            'group_name': POPULATION_RISK}
-
     #if args['default_population_suit']:
     if True:
         population_suitability_path = file_registry['population_suitability']
         default_population_suit_task = graph.add_task(
             _population_curve_people_per_sqkm,
             kwargs={
-                'pop_density_path':file_registry['population_suit_sqkm'],
+                'pop_density_path':file_registry['aligned_pop_density'],
                 'target_raster_path':file_registry['population_suitability'],
                 'rural_population_max':float(args['rural_population_max']),
                 'urbanization_population_max':float(args['urbanization_population_max']),
             },
-            dependent_task_list=[population_suit_sqkm_task],
+            dependent_task_list=[population_align_task],
             target_path_list=[file_registry['population_suitability']],
             task_name=f'Default population Suit')
         outputs_to_tile.append(
@@ -1394,10 +1374,10 @@ def execute(args):
         rural_pop_task = graph.add_task(
             suit_func_to_use['rural_population']['func_name'],
             args=(
-                file_registry['population_suit_sqkm'],
+                file_registry['aligned_pop_density'],
                 file_registry['rural_population_suit']),
             kwargs=suit_func_to_use['rural_population']['func_params'],
-            dependent_task_list=[population_suit_sqkm_task],
+            dependent_task_list=[population_align_task],
             target_path_list=[file_registry['rural_population_suit']],
             task_name=f'Rural Population Suit')
         
@@ -1405,10 +1385,10 @@ def execute(args):
             urbanization_task = graph.add_task(
                 suit_func_to_use['urbanization_population']['func_name'],
                 args=(
-                    file_registry['population_suit_sqkm'],
+                    file_registry['aligned_pop_density'],
                     file_registry['urbanization_population_suit']),
                 kwargs=suit_func_to_use['urbanization_population']['func_params'],
-                dependent_task_list=[population_suit_sqkm_task],
+                dependent_task_list=[population_align_task],
                 target_path_list=[file_registry['urbanization_population_suit']],
                 task_name=f'Urbanization Population Suit')
             
@@ -1768,7 +1748,7 @@ def execute(args):
                 #'target_nodata': FLOAT32_NODATA,
                 },
             target_path_list=[risk_to_pop_path],
-            dependent_task_list=[base_task, population_suit_sqkm_task],
+            dependent_task_list=[base_task, population_align_task],
             task_name=f'risk to population {calc_type}')
         outputs_to_tile.append((risk_to_pop_path, pop_color_path))
         base_name = os.path.splitext(os.path.basename(
@@ -1843,9 +1823,9 @@ def execute(args):
     suitability_keys = [
         ('ndvi', args['calc_ndvi'], args['ndvi_dry_path']),
         #('default_population_suit', args['default_population_suit'],
-        # file_registry['population_suit_sqkm']),
+        # file_registry['aligned_pop_density']),
         ('default_population_suit', True,
-         file_registry['population_suit_sqkm']),
+         file_registry['aligned_pop_density']),
         #('rural_population', not args['default_population_suit'],
         # file_registry['rural_population_suit']),
         #('urbanization_population', (
@@ -2718,8 +2698,10 @@ def _resample_population_raster(
         source_population_raster_path (string): The source population raster.
             Pixel values represent the number of people occupying the pixel.
             Must be linearly projected in meters.
-        target_population_raster_path (string): The path to where the target,
-            warped population raster will live on disk.
+        target_pop_count_raster_path (string): The path to where the target,
+            warped population count raster will live on disk.
+        target_pop_density_raster_path (string): The path to where the target,
+            warped population density raster will live on disk.
         lulc_pixel_size (tuple): A tuple of the pixel size for the target
             raster.  Passed directly to ``pygeoprocessing.warp_raster``.
         lulc_bb (tuple): A tuple of the bounding box for the target raster.
@@ -2747,8 +2729,10 @@ def _resample_population_raster(
     population_srs.ImportFromWkt(population_raster_info['projection_wkt'])
 
     # Convert population pixel area to square km
-    population_pixel_area = (
-        pixel_area * population_srs.GetLinearUnits()) / 1e6
+    #population_pixel_area = (
+    #    pixel_area * population_srs.GetLinearUnits()) / 1e6
+    population_pixel_area = _square_meter_to_square_km(
+            population_pixel_area)
 
     def _convert_population_to_density(population):
         """Convert population counts to population per square km.
@@ -2835,13 +2819,25 @@ def _population_count_to_square_km(population_count_path, target_raster_path):
 
     # 1,000,000 square meters equals 1 square km.
     kwargs={
-        'op': lambda x: (x / population_pixel_area) * 1000000,  
+        'op': lambda x: (x / (_square_meter_to_square_km(population_pixel_area))),  
         'rasters': [population_count_path],
         'target_path': target_raster_path,
         'target_nodata': -1,
     }
 
     pygeoprocessing.raster_map(**kwargs)
+
+
+def _square_meter_to_square_km(pixel_area):
+    """Square meter to square kilometer conversion.
+
+    Args:
+        pixel_area (number): pixel area in squared meters
+
+    Returns:
+        pixel area in squared kilometers
+    """
+    return pixel_area / 1e6
 
 
 def _kernel_gaussian(distance, max_distance):
