@@ -138,32 +138,50 @@ SPEC_FUNC_DEFINITIONS = {
 # Convenient list of function keys
 FUNC_KEYS = list(SPEC_FUNC_DEFINITIONS.keys())
 
+input_id_building_blocks = [
+        'rural_population', 'urbanization_population', 'water_velocity',
+        'snail_water_temp', 'parasite_water_temp', 'ndvi']
+
+INPUT_FIELD_SUBGROUPS = {}
+for input_id_start in input_id_building_blocks:
+    
+    INPUT_FIELD_SUBGROUPS[input_id_start] = {}
+    for func_name in FUNC_KEYS:
+        func_input_ids = []
+        for param_name, param_desc in SPEC_FUNC_DEFINITIONS[func_name].items():
+            func_input_ids.append(f'{input_id_start}_{func_name}_param_{param_name}')
+
+        INPUT_FIELD_SUBGROUPS[input_id_start][func_name] = spec.InputSubGroup(
+            subgroup_label=f'{func_name} parameters', 
+            input_ids=func_input_ids
+        )
+
 # Helper dictionary for organizing the possible custom function inputs for
 # each suitability input type. Keys should match repsective MODEL_SPEC 
 # suitability type input ids.
 FUNC_PARAMS = {
-#    'rural_population': [
-#        spec.NumberInput(
-#            id=f'rural_population_{func_name}_param_{param_name}',
-#            name=f'{param_name}',
-#            about=param_desc['about'],
-#            required=f"default_population_suit == False and rural_population_func_type == '{func_name}'",
-#            allowed=f"default_population_suit == False and rural_population_func_type == '{func_name}'",
-#            units=None
-#        )
-#        for func_name in FUNC_KEYS for param_name, param_desc in SPEC_FUNC_DEFINITIONS[func_name].items()
-#    ],
-#    'urbanization_population': [
-#        spec.NumberInput(
-#            id=f'urbanization_population_{func_name}_param_{param_name}',
-#            name=f'{param_name}',
-#            about=param_desc['about'],
-#            required=f"default_population_suit == False and urbanization_population_func_type == '{func_name}'",
-#            allowed=f"default_population_suit == False and urbanization_population_func_type == '{func_name}'",
-#            units=None
-#        )
-#        for func_name in FUNC_KEYS for param_name, param_desc in SPEC_FUNC_DEFINITIONS[func_name].items()
-#    ],
+    'rural_population': [
+        spec.NumberInput(
+            id=f'rural_population_{func_name}_param_{param_name}',
+            name=f'{param_name}',
+            about=param_desc['about'],
+            required=f"default_population_suit == False and rural_population_func_type == '{func_name}'",
+            allowed=f"default_population_suit == False and rural_population_func_type == '{func_name}'",
+            units=None
+        )
+        for func_name in FUNC_KEYS for param_name, param_desc in SPEC_FUNC_DEFINITIONS[func_name].items()
+    ],
+    'urbanization_population': [
+        spec.NumberInput(
+            id=f'urbanization_population_{func_name}_param_{param_name}',
+            name=f'{param_name}',
+            about=param_desc['about'],
+            required=f"default_population_suit == False and urbanization_population_func_type == '{func_name}'",
+            allowed=f"default_population_suit == False and urbanization_population_func_type == '{func_name}'",
+            units=None
+        )
+        for func_name in FUNC_KEYS for param_name, param_desc in SPEC_FUNC_DEFINITIONS[func_name].items()
+    ],
     'water_velocity': [
         spec.NumberInput(
             id=f'water_velocity_{func_name}_param_{param_name}',
@@ -257,15 +275,13 @@ MODEL_SPEC = spec.ModelSpec(
         ['decay_distance'],
         ["water_presence_path"],
         spec.InputGroup(
-            label='Population', 
-            input_ids=["population_count_path", #"default_population_suit",
+            group_label='Population', 
+            input_ids=["population_count_path", "default_population_suit",
              "rural_population_max", "urbanization_population_max",
-             #"rural_population_func_type",
-             #{"Rural parameters": [key.id for key in FUNC_PARAMS['rural_population']]},
-             #*[key.id for key in FUNC_PARAMS['rural_population']],
-             #"urbanization_population_func_type",
-             #{"Urbanization parameters": [key.id for key in FUNC_PARAMS['urbanization_population']]}],
-             #*[key.id for key in FUNC_PARAMS['urbanization_population']]],
+             "rural_population_func_type",
+             *[INPUT_FIELD_SUBGROUPS['rural_population'][func_name] for func_name in FUNC_KEYS],
+             "urbanization_population_func_type",
+             *[INPUT_FIELD_SUBGROUPS['urbanization_population'][func_name] for func_name in FUNC_KEYS],
             ]),
         ["calc_water_depth", "water_depth_weight"],
         spec.InputGroup(
@@ -327,13 +343,13 @@ MODEL_SPEC = spec.ModelSpec(
             projected=True,
             projection_units=u.meter,
         ),
-        #spec.BooleanInput(
-        #    id="default_population_suit",
-        #    name="Use default poppulation suitability.",
-        #    about=("Linear increase in risk to rural max and an s-curve"
-        #           "decrease in risk from rural max to urbanization max."),
-        #    required=False,
-        #),
+        spec.BooleanInput(
+            id="default_population_suit",
+            name="Use default poppulation suitability.",
+            about=("Linear increase in risk to rural max and an s-curve"
+                   "decrease in risk from rural max to urbanization max."),
+            required=False,
+        ),
         spec.NumberInput(
             id="rural_population_max",
             name="Rural population density max",
@@ -354,35 +370,35 @@ MODEL_SPEC = spec.ModelSpec(
             allowed=True,
             units=u.people / u.kilometer**2,
         ),
-        #*FUNC_PARAMS['rural_population'],
-        #spec.OptionStringInput(
-#            id="rural_population_func_type",
-#            name="Rural Suitability function type",
-#            about="The function type to apply to the suitability factor.",
-#            required="default_population_suit == False",
-#            allowed="default_population_suit == False",
-#            options=[
-#                spec.Option(key="linear", display_name="Linear"),
-#                spec.Option(key="exponential", display_name="exponential"),
-#                spec.Option(key="scurve", display_name="scurve"),
-#                spec.Option(key="trapezoid", display_name="trapezoid"),
-#                spec.Option(key="gaussian", display_name="gaussian"),
-#            ]),
-#        *FUNC_PARAMS['urbanization_population'],
-#        spec.OptionStringInput(
-#            id="urbanization_population_func_type",
-#            name="Urbanization Suitability function type",
-#            about="The function type to apply to the suitability factor.",
-#            required="False",
-#            allowed="default_population_suit == False",
-#            options=[
-#                spec.Option(key="None", display_name="[Select option]"),
-#                spec.Option(key="linear", display_name="Linear"),
-#                spec.Option(key="exponential", display_name="exponential"),
-#                spec.Option(key="scurve", display_name="scurve"),
-#                spec.Option(key="trapezoid", display_name="trapezoid"),
-#                spec.Option(key="gaussian", display_name="gaussian"),
-#            ]),
+        *FUNC_PARAMS['rural_population'],
+        spec.OptionStringInput(
+            id="rural_population_func_type",
+            name="Rural Suitability function type",
+            about="The function type to apply to the suitability factor.",
+            required="default_population_suit == False",
+            allowed="default_population_suit == False",
+            options=[
+                spec.Option(key="linear", display_name="Linear"),
+                spec.Option(key="exponential", display_name="exponential"),
+                spec.Option(key="scurve", display_name="scurve"),
+                spec.Option(key="trapezoid", display_name="trapezoid"),
+                spec.Option(key="gaussian", display_name="gaussian"),
+            ]),
+        *FUNC_PARAMS['urbanization_population'],
+        spec.OptionStringInput(
+            id="urbanization_population_func_type",
+            name="Urbanization Suitability function type",
+            about="The function type to apply to the suitability factor.",
+            required="False",
+            allowed="default_population_suit == False",
+            options=[
+                spec.Option(key="None", display_name="[Select option]"),
+                spec.Option(key="linear", display_name="Linear"),
+                spec.Option(key="exponential", display_name="exponential"),
+                spec.Option(key="scurve", display_name="scurve"),
+                spec.Option(key="trapezoid", display_name="trapezoid"),
+                spec.Option(key="gaussian", display_name="gaussian"),
+            ]),
         spec.BooleanInput(
             id="calc_water_depth",
             name="calculate water depth",
@@ -1208,12 +1224,11 @@ def execute(args):
     # operate on.
     suitability_keys = [
         ('ndvi', args['calc_ndvi']),
-        #('default_population_suit', args['default_population_suit']),
-        ('default_population_suit', True),
-        #('rural_population', not args['default_population_suit']),
-        #('urbanization_population', (
-        #    not args['default_population_suit'] and 
-        #    (args['urbanization_population_func_type'] != 'None'))),
+        ('default_population_suit', args['default_population_suit']),
+        ('rural_population', not args['default_population_suit']),
+        ('urbanization_population', (
+            not args['default_population_suit'] and 
+            (args['urbanization_population_func_type'] != 'None'))),
         ('water_velocity', args['calc_water_velocity']),
         ('water_depth', args['calc_water_depth']),
         #('custom_one', args['calc_custom_one']),
@@ -1347,8 +1362,7 @@ def execute(args):
     outputs_to_tile = []
 
     ### Population suitability risk
-    #if args['default_population_suit']:
-    if True:
+    if args['default_population_suit']:
         population_suitability_path = file_registry['population_suitability']
         default_population_suit_task = graph.add_task(
             _population_curve_people_per_sqkm,
