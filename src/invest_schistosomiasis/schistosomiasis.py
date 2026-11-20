@@ -21,6 +21,8 @@ import taskgraph
 from osgeo import gdal
 from osgeo import osr
 
+import matplotlib
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 from natcap.invest import spec
@@ -2274,7 +2276,7 @@ def _population_curve_people_per_sqkm(
     population_nodata = population_info['nodata'][0]
     
     # Linear component definition
-    slope = (1 - 0) / (rural_population_max - 2)
+    slope = (1 - 0) / (rural_population_max - 0)
     intercept = 0 - (slope * 2)
 
     scurve_midpoint = (urbanization_population_max - rural_population_max) / 2
@@ -2738,8 +2740,7 @@ def _resample_population_raster(
     # Convert population pixel area to square km
     #population_pixel_area = (
     #    pixel_area * population_srs.GetLinearUnits()) / 1e6
-    population_pixel_area = _square_meter_to_square_km(
-            population_pixel_area)
+    population_pixel_area = _square_meter_to_square_km(pixel_area)
 
     def _convert_population_to_density(population):
         """Convert population counts to population per square km.
