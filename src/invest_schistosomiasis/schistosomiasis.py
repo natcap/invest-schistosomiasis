@@ -263,19 +263,21 @@ SUITABILITY_FUNCTION_OPTIONS = [
     spec.Option(key="gaussian", display_name="gaussian")]
 
 MODEL_SPEC = spec.ModelSpec(
-    model_id='schistosomiasis',
+    model_id="schistosomiasis",
     model_title="Schistosomiasis",
     userguide="https://github.com/natcap/invest-schistosomiasis",
     validate_spatial_overlap=True,
     different_projections_ok=False,
     module_name=__name__,
     input_field_order=[
-        ['workspace_dir', 'results_suffix'],
-        ['aoi_path'],
-        ['decay_distance'],
-        ["water_presence_path"],
+        ["workspace_dir", "results_suffix"],
         spec.InputGroup(
-            group_label='Population', 
+            group_label="General",
+            input_ids=[
+                "aoi_path", "water_presence_path", "decay_distance"]
+            ),
+        spec.InputGroup(
+            group_label="Population", 
             input_ids=["population_count_path", "default_population_suit",
              "rural_population_max", "urbanization_population_max",
              "rural_population_func_type",
@@ -285,31 +287,30 @@ MODEL_SPEC = spec.ModelSpec(
             ]),
         ["calc_water_depth", "water_depth_weight"],
         spec.InputGroup(
-            label='Water temperature',
+            group_label='Water temperature',
             input_ids=[
                 "calc_temperature", "water_temp_dry_path", "water_temp_wet_path",
                 "snail_water_temp_dry_weight", "snail_water_temp_wet_weight",
                 "snail_water_temp_func_type", 
-            #{"Snail temperature parameters": [key.id for key in FUNC_PARAMS['snail_water_temp']]},
-            #*[key.id for key in FUNC_PARAMS['snail_water_temp']],
+                *[INPUT_FIELD_SUBGROUPS['snail_water_temp'][func_name] for func_name in FUNC_KEYS],
                 "parasite_water_temp_dry_weight", "parasite_water_temp_wet_weight",
                 "parasite_water_temp_func_type", 
-             #{"Parasite temperature parameters": [key.id for key in FUNC_PARAMS['parasite_water_temp']]}],
-             #*[key.id for key in FUNC_PARAMS['parasite_water_temp']]],
+                *[INPUT_FIELD_SUBGROUPS['parasite_water_temp'][func_name] for func_name in FUNC_KEYS],
             ]),
         spec.InputGroup(
-            label='NDVI',
+            group_label='NDVI',
             input_ids=[
-                "calc_ndvi", "ndvi_func_type", "ndvi_dry_path", 
-                "ndvi_dry_weight", "ndvi_wet_path", "ndvi_wet_weight",
-             #{"NDVI parameters": [key.id for key in FUNC_PARAMS['ndvi']]}],
-             #*[key.id for key in FUNC_PARAMS['ndvi']]],
+                "calc_ndvi", "ndvi_dry_path", "ndvi_dry_weight",
+                "ndvi_wet_path", "ndvi_wet_weight", "ndvi_func_type", 
+                *[INPUT_FIELD_SUBGROUPS['ndvi'][func_name] for func_name in FUNC_KEYS],
             ]),
-        ["calc_water_velocity", "water_velocity_func_type",
-         "dem_path", "water_velocity_weight",
-         #{"Water velocity parameters": [key.id for key in FUNC_PARAMS['water_velocity']]}],
-         #*[key.id for key in FUNC_PARAMS['water_velocity']]],
-        ],
+        spec.InputGroup(
+            group_label='Water velocity',
+            input_ids=[
+                "calc_water_velocity", "dem_path", "water_velocity_weight",
+                "water_velocity_func_type",
+                *[INPUT_FIELD_SUBGROUPS['water_velocity'][func_name] for func_name in FUNC_KEYS],
+            ]),
         #["calc_custom_one", "custom_one_name", "custom_one_func_type",
         # "custom_one_path", "custom_one_weight",
          #{"Input parameters": [key.id for key in FUNC_PARAMS_USER('one')]}],
@@ -354,20 +355,16 @@ MODEL_SPEC = spec.ModelSpec(
             id="rural_population_max",
             name="Rural population density max",
             about="The rural population at which risk is highest.",
-            #required="default_population_suit",
-            #allowed="default_population_suit",
-            required=True,
-            allowed=True,
+            required="default_population_suit",
+            allowed="default_population_suit",
             units=u.people / u.kilometer**2,
         ),
         spec.NumberInput(
             id="urbanization_population_max",
             name="Urbanization population density max",
             about="The urbanization population at which risk is 0.",
-            #required="default_population_suit",
-            #allowed="default_population_suit",
-            required=True,
-            allowed=True,
+            required="default_population_suit",
+            allowed="default_population_suit",
             units=u.people / u.kilometer**2,
         ),
         *FUNC_PARAMS['rural_population'],
@@ -436,10 +433,9 @@ MODEL_SPEC = spec.ModelSpec(
             allowed="calc_water_velocity",
             options=[
                 spec.Option(key="default", display_name="Default used in paper."),
-                #*SUITABILITY_FUNCTION_OPTIONS]
-                ]
+                *SUITABILITY_FUNCTION_OPTIONS]
         ),
-        #*FUNC_PARAMS['water_velocity'],
+        *FUNC_PARAMS['water_velocity'],
         spec.PROJECTED_DEM.model_copy(update=dict(
             required="calc_water_velocity",
             allowed="calc_water_velocity")
@@ -488,10 +484,9 @@ MODEL_SPEC = spec.ModelSpec(
             options=[
                 spec.Option(key="bt", display_name="Default: Bulinus truncatus."),
                 spec.Option(key="bg", display_name="Default: Biomphalaria."),
-                #*SUITABILITY_FUNCTION_OPTIONS]
-                ]
+                *SUITABILITY_FUNCTION_OPTIONS]
         ),
-        #*FUNC_PARAMS['snail_water_temp'],
+        *FUNC_PARAMS['snail_water_temp'],
         spec.OptionStringInput(
             id=f'parasite_water_temp_func_type',
             name="Parasite suitability function type",
@@ -501,10 +496,9 @@ MODEL_SPEC = spec.ModelSpec(
             options=[
                 spec.Option(key="sh", display_name="Default: S. haematobium."),
                 spec.Option(key="sm", display_name="Default: S. mansoni."),
-                #*SUITABILITY_FUNCTION_OPTIONS]
-                ]
+                *SUITABILITY_FUNCTION_OPTIONS]
         ),
-        #*FUNC_PARAMS['parasite_water_temp'],
+        *FUNC_PARAMS['parasite_water_temp'],
         spec.RatioInput(
             id="snail_water_temp_dry_weight",
             about="The weight this factor should have on overall risk.",
@@ -547,10 +541,9 @@ MODEL_SPEC = spec.ModelSpec(
             allowed="calc_ndvi",
             options=[
                 spec.Option(key="default", display_name="Default used in paper."),
-                #*SUITABILITY_FUNCTION_OPTIONS]
-                ]
+                *SUITABILITY_FUNCTION_OPTIONS]
         ),
-        #*FUNC_PARAMS['ndvi'],
+        *FUNC_PARAMS['ndvi'],
         spec.SingleBandRasterInput(
             id="ndvi_dry_path",
             name='ndvi dry raster',
