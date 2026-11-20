@@ -6,8 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "invest-schistosomiasis"
 dynamic = ["version"]
 dependencies = [
-  "natcap.invest>=3.19.0",
-  #"natcap.invest @ git+https://github.com/natcap/invest.git@main",
+  "natcap.invest>=3.21.0",
   "pygeoprocessing",
   "taskgraph",
   "geojson",
@@ -24,7 +23,7 @@ conda_dependencies = [
 	"gdal!=3.11",
 	"geotiff>=1.7.3",
 	"pygeoprocessing",
-	"natcap.invest>=3.19.0"
+	"natcap.invest>=3.21.0"
 ]
 
 [tool.setuptools.packages.find]
