@@ -120,12 +120,15 @@ SPEC_FUNC_DEFINITIONS = {
         "ub": {"type": "number", "about": "Upper boundary."},
     },
     'scurve': {
-        "yin": {"type": "number", "about": "Initial y-intercept value."},
-        "yfin": { "type": "number", "about": "Value of y at tail."},
-        "xmed": {"type": "number", "about": 
-                 "X value where curve transitions."},
-        "inv_slope": { "type": "number", "about":
-                "Defines the sharpness of the curve."},
+        "xin": {"type": "number", "about": "Initial x value where y=1."},
+        "xfin": { "type": "number", "about": "Max x value where y=0."},
+        "k": {"type": "number", "about": 
+                 ("Steepness of the s-curve. ex.\n"
+                  "0: straight line\n"
+                  "1-3: barely curved\n"
+                  "5-15: clear s-curve\n"
+                  ">30: vertical drop at midpoint")
+              }
     },
     'exponential': {
         "yin": {"type": "number", "about": "Initial y-intercept value."},
@@ -1184,7 +1187,7 @@ def execute(args):
         'trapezoid': _trapezoid_op,
         'linear': _linear_op,
         'exponential': _exponential_decay_op,
-        's-curve': _sshape_op,
+        's-curve': _scurve_op,
         'gaussian': _gaussian_op,
         }
     DEFAULT_FUNC_TYPES = {
@@ -2262,55 +2265,47 @@ def _population_curve_people_per_sqkm(
 
     Risk function is defined as:
         - 0 if people per sq km < 2
-        - linear if people per sq km >=2 and <=2000
-        - sigmoidal decreasing to 0 if people per sq km >2000 to 200,000
+        - linear if people per sq km >=2 and <=rural_population_max
+        - sigmoidal decreasing to 0 if people per sq km >rural_population_max
 
     Args:
         pop_density_path (string): path to population density in people per sq km.
         target_raster_path (string): output path for population risk output
+        rural_population_max (float): x value where y=1. 
+        urban_population_max (float): x value where y=0.
 
     Returns:
         Nothing
     """
     population_info = pygeoprocessing.get_raster_info(pop_density_path)
     population_nodata = population_info['nodata'][0]
+
+    k=10
     
-    # Linear component definition
-    slope = (1 - 0) / (rural_population_max - 0)
-    intercept = 0 - (slope * 2)
-
-    scurve_midpoint = (urbanization_population_max - rural_population_max) / 2
-
     def op(pop_density_array):
-        """Population density risk curve.
-            - 0 if people per sq km < 2
-            - linear if people per sq km >=2 and <=2000
-            - sigmoidal decreasing to 0 if people per sq km >2000 to 200,000
-        Args:
-            pop_density_path (string): path to population density in people per sq km.
-
-        Returns:
-            output (numpy array): population density risk.
-        """
-
-
         output = numpy.full(
+            pop_density_array.shape, BYTE_NODATA, dtype=numpy.float32)
+        t = numpy.full(
             pop_density_array.shape, BYTE_NODATA, dtype=numpy.float32)
 
         valid_pixels = (~pygeoprocessing.array_equals_nodata(pop_density_array, population_nodata))
+        zero_case_mask = valid_pixels & (pop_density_array < 2)
+        linear_case_mask = valid_pixels & (pop_density_array <= rural_population_max)
+        scurve_case_mask = valid_pixels & (pop_density_array > rural_population_max)
 
-        less_than_two_mask = (pop_density_array < 2) & (valid_pixels)
-        output[less_than_two_mask] = 0
+        # Position within [R, U], clamped to [0, 1].
+        t[valid_pixels] = numpy.clip(
+                (pop_density_array[valid_pixels] - rural_population_max) / 
+                (urban_population_max - rural_population_max), 0, 1)
 
-        linear_mask = (
-            (pop_density_array >= 2) & (pop_density_array <= rural_population_max) & valid_pixels)
-        output[linear_mask] = (slope * pop_density_array[linear_mask]) + intercept
-
-        sigmoidal_mask = (pop_density_array > rural_population_max) & (valid_pixels)
-        
-        output[sigmoidal_mask] = (
-            1 + (0 - 1) / (1 + numpy.exp(
-                -1 * (pop_density_array[sigmoidal_mask] - scurve_midpoint) / urbanization_population_max)))
+        if k==0:
+            output[valid_pixels] = 1 - t[valid_pixels]
+        else:
+            output[linear_case_mask] = pop_density_array[linear_case_mask] / rural_population_max
+            output[zero_case_mask] =  0
+            output[scurve_case_mask] = 0.5 * (
+                    1 - numpy.tanh(k / 4 * (2 * t[scurve_case_mask] - 1)) /
+                    numpy.tanh(k / 4))
 
         return output
 
@@ -2454,22 +2449,24 @@ def _gaussian_op(raster_path, target_raster_path, mean=0, std=1, lb=0, ub=40):
         FLOAT32_NODATA)
 
 
-def _sshape_op(
-        raster_path, target_raster_path, yin=1, yfin=0, xmed=15, inv_slope=3):
-    """S-curve, sigmoidal function definition.
+def _scurve_op(
+        raster_path, target_raster_path, xin=0, xfin=10, k=15):
+    """S-curve, sigmoidal decay function definition.
     
     Args:
         raster_path (string): path to a raster to apply function to
         target_raster_path (string): path to write resulting raster.
-        yin (float): initial y-intercept value
-        yfin (float): value of y at tail
-        xmed (float): x value where curve transitions
-        inv_slope (float): defines the sharpness of the curve
+        xin (float): initial x value where y=1
+        xfin (float): max x value where y=0 
+        k (float): steepness of the curve. Ex.
+            0: straight line
+            1-3: barely curved
+            5-15: clear s-curve
+            >30: vertical drop at midpoint
 
     Returns:
         Nothing.
     """
-    #y = yin + (yfin - yin)/(1 + exp(-(x - xmed)/invSlope)))
     raster_info = pygeoprocessing.get_raster_info(raster_path)
     raster_nodata = raster_info['nodata'][0]
 
@@ -2478,7 +2475,16 @@ def _sshape_op(
             raster_array.shape, FLOAT32_NODATA, dtype=numpy.float32)
         valid_pixels = (~pygeoprocessing.array_equals_nodata(raster_array, raster_nodata))
 
-        output[valid_pixels] = yin + (yfin - yin) / (1 + numpy.exp(-1 * ((raster_array[valid_pixels]) - xmed) / inv_slope))
+        t = numpy.full(
+            raster_array.shape, FLOAT32_NODATA, dtype=numpy.float32)
+        # Position withing [xin, xfin], clamped to [0, 1]
+        t[valid_pixels] = numpy.clip((raster_array[valid_pixels] - xin) / (xfin - xin), 0, 1)
+
+        #output[valid_pixels] = yin + (yfin - yin) / (1 + numpy.exp(-1 * ((raster_array[valid_pixels]) - xmed) / inv_slope))
+        if k==0:
+            output[valid_pixels] = 1 - t[valid_pixels]
+        else:
+            output[valid_pixels] = 0.5 * (1 - numpy.tanh(k / 4 * (2 * t[valid_pixels] - 1)) / numpy.tanh(k / 4))
 
         return output
 
