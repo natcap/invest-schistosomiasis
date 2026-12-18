@@ -1187,7 +1187,7 @@ def execute(args):
         'trapezoid': _trapezoid_op,
         'linear': _linear_op,
         'exponential': _exponential_decay_op,
-        's-curve': _scurve_op,
+        'scurve': _scurve_op,
         'gaussian': _gaussian_op,
         }
     DEFAULT_FUNC_TYPES = {
@@ -2272,7 +2272,7 @@ def _population_curve_people_per_sqkm(
         pop_density_path (string): path to population density in people per sq km.
         target_raster_path (string): output path for population risk output
         rural_population_max (float): x value where y=1. 
-        urban_population_max (float): x value where y=0.
+        urbanization_population_max (float): x value where y=0.
 
     Returns:
         Nothing
@@ -2296,7 +2296,7 @@ def _population_curve_people_per_sqkm(
         # Position within [R, U], clamped to [0, 1].
         t[valid_pixels] = numpy.clip(
                 (pop_density_array[valid_pixels] - rural_population_max) / 
-                (urban_population_max - rural_population_max), 0, 1)
+                (urbanization_population_max - rural_population_max), 0, 1)
 
         if k==0:
             output[valid_pixels] = 1 - t[valid_pixels]
