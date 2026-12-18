@@ -264,9 +264,21 @@ SUITABILITY_FUNCTION_OPTIONS = [
     spec.Option(key="trapezoid", display_name="trapezoid"),
     spec.Option(key="gaussian", display_name="gaussian")]
 
+_model_description = (
+    """
+    In collaboration with the De Leo Lab at Stanford University we developed
+    a tool to incorporate schistosomiasis risk into dam and water infrastructure
+    development decisions. This work is based on the Walz et al. 2015 paper with
+    additional contributions by Andy Chamberlain and Giulio De Leo from the De
+    Leo Lab, and Lisa Mandle and Doug Denu from the Natural Capital Project.
+    """
+)
+
 MODEL_SPEC = spec.ModelSpec(
     model_id="schistosomiasis",
     model_title="Schistosomiasis",
+    about=_model_description,
+    reporter="invest_schistosomiasis.reporter",
     userguide="https://github.com/natcap/invest-schistosomiasis",
     validate_spatial_overlap=True,
     different_projections_ok=False,

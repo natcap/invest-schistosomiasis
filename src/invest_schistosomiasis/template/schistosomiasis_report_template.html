@@ -1,0 +1,159 @@
+{% extends 'base.html' %}
+
+{% block styles %}
+  {{ super() }}
+  {% include 'datatable-styles.html' %}
+{% endblock styles %}
+
+{% macro plot_img_file(img_src, img_name) -%}
+  <img
+    src="{{ img_src }}"
+    alt="Plot: {{ img_name }}"
+  >
+{%- endmacro %}
+
+{% block content %}
+
+  {{ super() }}
+
+  {% from 'args-table.html' import args_table %}
+  {% from 'caption.html' import caption %}
+  {% from 'content-grid.html' import content_grid %}
+  {% from 'metadata.html' import list_metadata %}
+  {% from 'raster-plot-img.html' import raster_plot_img %}
+  {% from 'wide-table.html' import wide_table %}
+
+  <h2 class="section-header">Results</h2>
+
+  {% if pop_output_img_src %}
+  {{ accordion_section(
+    'Population Risk',
+    content_grid([
+      (plot_img_file(pop_png_plot, 'Population Function Plot'), 50),
+      (raster_plot_img(pop_output_img_src, 'Population Output'), 50),
+      (caption(pop_output_caption, definition_list=True), 100)
+    ])
+  )}}
+  {% endif %}
+
+  {% if snail_parasite_img_src %}
+  {{ accordion_section(
+    'Water Temperature: Snail and Parasite Risk',
+    content_grid([
+      (plot_img_file(snail_png_plot, 'Snail Function Plot'), 50),
+      (plot_img_file(parasite_png_plot, 'Parasite Function Plot'), 50),
+      (raster_plot_img(snail_parasite_img_src, 'Water Risk Outputs'), 100),
+      (caption(snail_parasite_caption, definition_list=True), 100)
+    ])
+  )}}
+  {% endif %}
+
+  {% if ndvi_img_src %}
+  {{ accordion_section(
+    'NDVI',
+    content_grid([
+      (plot_img_file(ndvi_png_plot, 'NDVI Function Plot'), 50),
+      (raster_plot_img(ndvi_img_src, 'Water Risk Outputs'), 100),
+      (caption(ndvi_caption, definition_list=True), 100)
+    ])
+  )}}
+  {% endif %}
+
+  {% if water_depth_img_src %}
+  {{ accordion_section(
+    'Water Depth',
+    content_grid([
+      (plot_img_file(water_depth_png_plot, 'Water Depth Function Plot'), 50),
+      (raster_plot_img(water_depth_img_src, 'Water Risk Outputs'), 50),
+      (caption(water_depth_caption, definition_list=True), 100)
+    ])
+  )}}
+  {% endif %}
+
+  {% if water_velocity_img_src %}
+  {{ accordion_section(
+    'Water Velocity',
+    content_grid([
+      (plot_img_file(water_velocity_png_plot, 'Water Velocity Function Plot'), 50),
+      (raster_plot_img(water_velocity_img_src, 'Water Risk Outputs'), 50),
+      (caption(water_velocity_caption, definition_list=True), 100)
+    ])
+  )}}
+  {% endif %}
+
+  {{ accordion_section(
+    'Absolute Risk',
+    content_grid([
+      (raster_plot_img(abs_risk_img_src, 'Absolute Risk Outputs'), 100),
+      (caption(abs_risk_caption, definition_list=True), 100)
+    ])
+  )}}
+
+  {{ accordion_section(
+    'Relative Risk',
+    content_grid([
+      (raster_plot_img(rel_risk_img_src, 'Relative Risk Outputs'), 100),
+      (caption(rel_risk_caption, definition_list=True), 100)
+    ])
+  )}}
+
+  {{ accordion_section(
+    'Output Raster Stats',
+    content_grid([
+      (stats_table_note, 100),
+      (wide_table(
+        output_raster_stats_table | safe,
+        font_size_px=16
+      ), 100)
+    ])
+  )}}
+
+  <h2 class="section-header">Aligned Inputs</h2>
+
+  {% if args_dict != None %}
+    {{ accordion_section(
+      'Arguments',
+      args_table(args_dict),
+      expanded=False
+    )}}
+  {% endif %}
+
+  {{ accordion_section(
+    'Populaiton',
+    content_grid([
+      (caption(raster_group_caption, pre_caption=True), 100),
+      (raster_plot_img(pop_img_src, 'Population Input'), 100),
+      (caption(pop_raster_caption, definition_list=True), 100),
+    ])
+  )}}
+
+  {{ accordion_section(
+    'Other Raster Inputs',
+    content_grid([
+      (caption(raster_group_caption, pre_caption=True), 100),
+      (raster_plot_img(inputs_img_src, 'Other Raster inputs_img_src'), 100),
+      (caption(inputs_raster_caption, definition_list=True), 100),
+    ])
+  )}}
+
+  <h2 class="section-header">Metadata</h2>
+
+  {{
+    accordion_section(
+      'Output Filenames and Descriptions',
+      list_metadata(model_spec_outputs),
+      expanded=False
+    )
+  }}
+
+{% endblock content %}
+
+
+{% from 'vegalite-plot.html' import embed_vega %}
+
+{% block scripts %}
+  {{ super() }}
+  {% include 'datatable-js.html' %}
+  {% include "vega-dependencies.html" %}
+  {% include 'vega-embed-js.html' %}
+{% endblock scripts %}

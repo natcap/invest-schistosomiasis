@@ -32,3 +32,4 @@ where = ["src"]
 [tool.setuptools.package-data]
 # Use this to include any non-python files in your package distribution,
 # such as data required by your package, or a non-python executable
+"invest_schistosomiasis.template" = ["*.html"]
