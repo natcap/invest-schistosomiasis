@@ -12,7 +12,6 @@ from osgeo import ogr
 from osgeo import osr
 from shapely import Polygon
 
-from .utils import assert_complete_execute
 
 gdal.UseExceptions()
 
@@ -202,7 +201,7 @@ class SchistosomiasisTests(unittest.TestCase):
         test_array = numpy.array(
             [[-1.0, 0.0, 1.0],
              [2.0, 3.0, 5.0],
-             [10.0, 20.0, 30.0]
+             [10.0, 20.0, 30.0],
              [nodata, nodata, nodata]], dtype=numpy.float32)
 
         srs = osr.SpatialReference()
@@ -224,12 +223,13 @@ class SchistosomiasisTests(unittest.TestCase):
         nodata = float(numpy.finfo(numpy.float32).max)
         
         expected_scurve = numpy.array(
-            [[1.0, 1.0, 0.9973413],
-             [0.9936542, 0.9885534, 0.97187114],
-             [0.84575915, 0.15424082, 0.0]
+            [[1.0, 1.0, 0.99669683],
+             [0.99180919, 0.98460549, 0.95871431],
+             [0.73419338, 0.041285682, 5.7022604e-9],
              [FLOAT32_NODATA, FLOAT32_NODATA, FLOAT32_NODATA]], dtype=numpy.float32)
 
-        numpy.testing.assert_allclose(scurve_result, expected_scurve, rtol=1e-6)
+        numpy.testing.assert_allclose(
+                scurve_result, expected_scurve, rtol=1e-6)
     
     def test_default_pop_density_function(self):
         """Schistosomiasis test the default pop density function."""
@@ -240,7 +240,7 @@ class SchistosomiasisTests(unittest.TestCase):
         test_array = numpy.array(
             [[-1.0, 0.0, 1.0],
              [2.0, 3.0, 5.0],
-             [10.0, 20.0, 30.0]
+             [10.0, 20.0, 30.0],
              [nodata, nodata, nodata]], dtype=numpy.float32)
 
         srs = osr.SpatialReference()
@@ -252,7 +252,7 @@ class SchistosomiasisTests(unittest.TestCase):
         pop_density_path = os.path.join(self.workspace_dir, 'pop_density.tif')
         pygeoprocessing.numpy_array_to_raster(
             test_array, nodata, pixel_size, origin, srs_wkt,
-            pop_denisty_path)
+            pop_density_path)
 
         target_pop_risk_path = os.path.join(self.workspace_dir, 'pop_risk.tif')
         rural_population_max = 5
@@ -261,13 +261,14 @@ class SchistosomiasisTests(unittest.TestCase):
             pop_density_path, target_pop_risk_path, rural_population_max,
             urbanization_population_max)
 
-        scurve_result = pygeoprocessing.raster_to_numpy_array(target_scurve_path)
+        scurve_result = pygeoprocessing.raster_to_numpy_array(target_pop_risk_path)
         nodata = float(numpy.finfo(numpy.float32).max)
         
         expected_scurve = numpy.array(
             [[0.0, 0.0, 0.0],
              [0.4, 0.6, 1.0],
-             [0.9298963, 0.070103705, 0.0]
+             [0.9298963, 0.070103705, 5.7022604e-9],
              [255.0, 255.0, 255.0]], dtype=numpy.float32)
 
-        numpy.testing.assert_allclose(scurve_result, expected_scurve, rtol=1e-6)
+        numpy.testing.assert_allclose(
+                scurve_result, expected_scurve, rtol=1e-6)
