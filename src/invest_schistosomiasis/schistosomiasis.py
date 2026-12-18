@@ -798,8 +798,15 @@ MODEL_SPEC = spec.ModelSpec(
             units=None
             ),
         spec.SingleBandRasterOutput(
-            id='aligned_pop_density',
-            path='intermediate/aligned_pop_density.tif',
+            id='aligned_pop_density_meters',
+            path='intermediate/aligned_pop_density_meters.tif',
+            about="",
+            data_type=float,
+            units=None
+            ),
+        spec.SingleBandRasterOutput(
+            id='aligned_pop_density_kilometers',
+            path='intermediate/aligned_pop_density_kilometers.tif',
             about="",
             data_type=float,
             units=None
@@ -1341,7 +1348,7 @@ def execute(args):
         kwargs={
             'source_population_raster_path': args['population_count_path'],
             'target_pop_count_raster_path': file_registry['aligned_pop_count'],
-            'target_pop_density_raster_path': file_registry['aligned_pop_density'],
+            'target_pop_density_raster_path': file_registry['aligned_pop_density_meters'],
             'lulc_pixel_size': squared_default_pixel_size,
             'lulc_bb': default_bb,
             'lulc_projection_wkt': default_wkt,
@@ -1349,8 +1356,20 @@ def execute(args):
         },
         target_path_list=[
             file_registry['aligned_pop_count'],
-            file_registry['aligned_pop_density']],
+            file_registry['aligned_pop_density_meters']],
         task_name='Align and resize population'
+    )
+    
+    population_count_to_sqkm_density_task = graph.add_task(
+        _population_count_to_square_km,
+        kwargs={
+            'population_count_path': file_registry['aligned_pop_count'],
+            'target_raster_path': file_registry['aligned_pop_density_kilometers'],
+        },
+        dependent_task_list=[population_align_task],
+        target_path_list=[
+            file_registry['aligned_pop_density_kilometers']],
+        task_name='Population count to density in sqkm'
     )
 
     ### Production functions ###
@@ -1360,17 +1379,17 @@ def execute(args):
     outputs_to_tile = []
 
     ### Population suitability risk
+    population_suitability_path = file_registry['population_suitability']
     if args['default_population_suit']:
-        population_suitability_path = file_registry['population_suitability']
         default_population_suit_task = graph.add_task(
             _population_curve_people_per_sqkm,
             kwargs={
-                'pop_density_path':file_registry['aligned_pop_density'],
+                'pop_density_path':file_registry['aligned_pop_density_kilometers'],
                 'target_raster_path':file_registry['population_suitability'],
                 'rural_population_max':float(args['rural_population_max']),
                 'urbanization_population_max':float(args['urbanization_population_max']),
             },
-            dependent_task_list=[population_align_task],
+            dependent_task_list=[population_count_to_sqkm_density_task],
             target_path_list=[file_registry['population_suitability']],
             task_name=f'Default population Suit')
         outputs_to_tile.append(
@@ -1386,21 +1405,21 @@ def execute(args):
         rural_pop_task = graph.add_task(
             suit_func_to_use['rural_population']['func_name'],
             args=(
-                file_registry['aligned_pop_density'],
+                file_registry['aligned_pop_density_kilometers'],
                 file_registry['rural_population_suit']),
             kwargs=suit_func_to_use['rural_population']['func_params'],
-            dependent_task_list=[population_align_task],
+            dependent_task_list=[population_count_to_sqkm_density_task],
             target_path_list=[file_registry['rural_population_suit']],
             task_name=f'Rural Population Suit')
         
-        if args['urbanization_popualation_func_type'] != 'None':
+        if args['urbanization_population_func_type'] != 'None':
             urbanization_task = graph.add_task(
                 suit_func_to_use['urbanization_population']['func_name'],
                 args=(
-                    file_registry['aligned_pop_density'],
+                    file_registry['aligned_pop_density_kilometers'],
                     file_registry['urbanization_population_suit']),
                 kwargs=suit_func_to_use['urbanization_population']['func_params'],
-                dependent_task_list=[population_align_task],
+                dependent_task_list=[population_count_to_sqkm_density_task],
                 target_path_list=[file_registry['urbanization_population_suit']],
                 task_name=f'Urbanization Population Suit')
             
@@ -1834,16 +1853,14 @@ def execute(args):
 
     suitability_keys = [
         ('ndvi', args['calc_ndvi'], args['ndvi_dry_path']),
-        #('default_population_suit', args['default_population_suit'],
-        # file_registry['aligned_pop_density']),
-        ('default_population_suit', True,
-         file_registry['aligned_pop_density']),
-        #('rural_population', not args['default_population_suit'],
-        # file_registry['rural_population_suit']),
-        #('urbanization_population', (
-        #    not args['default_population_suit'] and
-        #    (args['urbanization_population_func_type'] != 'None')),
-        # file_registry['urbanization_population_suit']),
+        ('default_population_suit', args['default_population_suit'],
+         file_registry['aligned_pop_density_kilometers']),
+        ('rural_population', not args['default_population_suit'],
+         file_registry['aligned_pop_density_kilometers']),
+        ('urbanization_population', (
+            not args['default_population_suit'] and
+            (args['urbanization_population_func_type'] != 'None')),
+         file_registry['aligned_pop_density_kilometers']),
         ('water_velocity', args['calc_water_velocity'], file_registry[f'slope']),
         ('water_depth', args['calc_water_depth'], file_registry[f'distance_from_shore']),
         #('custom_one', args['calc_custom_one'], args['custom_one_path']),
@@ -2743,13 +2760,8 @@ def _resample_population_raster(
     population_srs = osr.SpatialReference()
     population_srs.ImportFromWkt(population_raster_info['projection_wkt'])
 
-    # Convert population pixel area to square km
-    #population_pixel_area = (
-    #    pixel_area * population_srs.GetLinearUnits()) / 1e6
-    population_pixel_area = _square_meter_to_square_km(pixel_area)
-
     def _convert_population_to_density(population):
-        """Convert population counts to population per square km.
+        """Convert population counts to population per square m.
 
         Args:
             population (numpy.array): A numpy array where pixel values
@@ -2760,10 +2772,10 @@ def _resample_population_raster(
         out_array = numpy.full(
             population.shape, FLOAT32_NODATA, dtype=numpy.float32)
         valid_mask = ~pygeoprocessing.array_equals_nodata(population, population_nodata)
-        out_array[valid_mask] = population[valid_mask] / population_pixel_area
+        out_array[valid_mask] = population[valid_mask] / pixel_area
         return out_array
 
-    # Step 1: convert the population raster to population density per sq. km
+    # Step 1: convert the population raster to population density per sq. m
     density_raster_path = os.path.join(tmp_working_dir, 'pop_density.tif')
     pygeoprocessing.raster_calculator(
         [(source_population_raster_path, 1)],
@@ -2784,15 +2796,15 @@ def _resample_population_raster(
     target_srs = osr.SpatialReference()
     target_srs.ImportFromWkt(lulc_projection_wkt)
     # Calculate target pixel area in km to match above
-    target_pixel_area = abs((
-        numpy.multiply(*lulc_pixel_size) * target_srs.GetLinearUnits()) / 1e6)
+    target_pixel_area = abs(
+        numpy.multiply(*lulc_pixel_size) * target_srs.GetLinearUnits())
 
     def _convert_density_to_population(density):
         """Convert a population density raster back to population counts.
 
         Args:
             density (numpy.array): An array of the population density per
-                square kilometer.
+                square meter.
 
         Returns:
             A ``numpy.array`` of the population counts given the target pixel
