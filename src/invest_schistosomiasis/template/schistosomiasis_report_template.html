@@ -81,6 +81,16 @@
   )}}
   {% endif %}
 
+  {% if habitat_risk_img_src %}
+  {{ accordion_section(
+    'Habitat Risk',
+    content_grid([
+      (raster_plot_img(habitat_risk_img_src, 'Habitat Risk Outputs'), 100),
+      (caption(habitat_risk_caption, definition_list=True), 100)
+    ])
+  )}}
+  {% endif %}
+
   {{ accordion_section(
     'Absolute Risk',
     content_grid([

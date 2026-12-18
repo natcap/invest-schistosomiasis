@@ -1,15 +1,7 @@
 import logging
-import os
 import time
-import tempfile
-import shutil
 
 import jinja2
-import matplotlib.pyplot as plt
-import numpy
-from osgeo import gdal
-from osgeo import osr
-import pygeoprocessing
 
 from natcap.invest import __version__
 from natcap.invest.reports import raster_utils, report_constants
@@ -56,27 +48,6 @@ def report(file_registry: dict, args_dict: dict, model_spec: ModelSpec,
     Returns:
         ``None``
     """
-
-    # outputs_to_tile:
-    # population_suitability - Population Suitability; POPULATION RISK
-    # rural_population_suit - Rural Population Suitability; POPULATION RISK
-    # urbanization_population_suit - Urbanization Population Suitability; POPULATION RISK
-    # water_velocity_suit - Water velocity suitability; WATER RISK
-    # snail_water_temp_suit_wet - Snail water temp wet suit; WATER RISK
-    # snail_water_temp_suit_dry - Snail water temp dry suit; WATER RISK
-    # parasite_water_temp_suit_wet - Parasite water temp wet; WATER RISK
-    # parasite_water_temp_suit_dry - Parasite water temp dry; WATER RISK
-    # ndvi_suit_wet - NDVI wet suit; WATER RISK
-    # ndvi_suit_dry - NDVI dry suit; WATER RISK
-    # water_depth_suit - Distance from shore suitability; WATER RISK
-    # habitat_suit_weighted_mean - Habitat suitability weighted mean; WATER RISK
-    # convolved_hab_risk - Convolved habitat risk; ABSOLUTE RISK
-    # normalized_convolved_risk - Normalized convolved habitat risk; RELATIVE RISK
-    # risk_to_pop_abs - Risk to population (absolute); ABSOLUTE RISK
-    # risk_to_pop_rel - Risk to population (relative); RELATIVE RISK
-    # risk_to_pop_count_abs - Risk to population count (absolute); ABSOLUTE RISK
-    # risk_to_pop_count_rel - Risk to population count (relative); RELATIVE RISK
-
     ### Outputs ###
 
     ### Population
@@ -409,6 +380,8 @@ def report(file_registry: dict, args_dict: dict, model_spec: ModelSpec,
             water_depth_png_plot=water_depth_png_plot,
             water_depth_img_src=water_depth_img_src,
             water_depth_caption=water_depth_caption,
+            habitat_risk_img_src=habitat_risk_img_src,
+            habitat_risk_caption=habitat_risk_caption,
             abs_risk_img_src=abs_risk_img_src,
             abs_risk_caption=abs_risk_caption,
             rel_risk_img_src=rel_risk_img_src,
